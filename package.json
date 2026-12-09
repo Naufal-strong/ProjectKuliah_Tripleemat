@@ -10,7 +10,10 @@
     "crypto:cli": "node --import tsx src/lib/crypto/cli.ts",
     "test:crypto": "node --import tsx --test test/crypto.test.ts",
     "test:skema": "node --import tsx --test test/skema.test.ts",
-    "test:modul6": "node --import tsx --test test/crud-modul6.test.ts"
+    "test:modul6": "node --import tsx --test test/crud-modul6.test.ts",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "db:test": "dotenv -e .env.test -- prisma migrate deploy"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -29,11 +32,15 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.4.1",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   }
 }

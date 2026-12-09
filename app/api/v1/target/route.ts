@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
       select: kolomTarget,
     });
 
+    revalidateTag("target", "max");
     return Response.json(target, {
       status: 201,
       headers: { Location: `/api/v1/target/${target.id}` },

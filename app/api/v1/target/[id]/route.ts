@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { kolomTarget } from "@/lib/data";
@@ -52,6 +53,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
       data: hasil.data,
       select: kolomTarget,
     });
+    revalidateTag("target", "max");
     return Response.json(target);
   } catch (e) {
     if (rekamanTidakAda(e)) return tidakAda(id);
@@ -89,5 +91,6 @@ export async function DELETE(_request: Request, { params }: Ctx) {
     throw e;
   }
 
+  revalidateTag("target", "max");
   return new Response(null, { status: 204 });
 }
