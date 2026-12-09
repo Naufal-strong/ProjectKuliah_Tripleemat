@@ -74,11 +74,11 @@ export default function HomePage() {
       {/* 3D Hero Section */}
       <section
         aria-labelledby="hero-heading"
-        className="relative pt-12 pb-16 md:pt-20 md:pb-28 border-b border-border bg-surface-0 overflow-hidden"
+        className="relative pt-12 pb-16 md:pt-20 md:pb-24 border-b border-border bg-surface-0 overflow-hidden hero-editorial"
       >
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             {/* Left Column: Headline & Action Buttons */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left motion-enter">
               {/* Eyebrow Tagline */}
@@ -90,11 +90,11 @@ export default function HomePage() {
               {/* Primary Page Heading */}
               <h1
                 id="hero-heading"
-                className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-text-1 leading-tight sm:leading-tight"
+                className="text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.02em] text-text-1 leading-[0.98] sm:leading-[0.98]"
               >
                 Penilaian Keamanan &amp; Kepatuhan Otomatis untuk{" "}
-                <span className="text-accent underline decoration-accent/40 decoration-wavy">
-                  Aplikasi Web Modern
+                <span className="text-accent">
+                  Aplikasi Web
                 </span>
               </h1>
 
@@ -175,7 +175,7 @@ export default function HomePage() {
 
                 {/* Main audit preview */}
                 <div
-                  className="hero-3d-board rounded-2xl border border-border bg-surface-1 p-4 sm:p-5 overflow-hidden"
+                  className="hero-3d-board rounded-2xl border border-border bg-surface-1 p-4 sm:p-6 overflow-hidden"
                 >
                   {/* Window Bar */}
                   <div className="flex items-center justify-between pb-3.5 border-b border-border/60">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
-import { ambilDaftarTarget } from "@/lib/data";
+import KartuCuaca from "@/components/KartuCuaca";
+import { daftarTargetPublik } from "@/lib/layanan/target";
 import { Badge } from "@/src/components/ui/Badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/src/components/ui/Card";
 import { PageHeader } from "@/src/components/ui/PageHeader";
@@ -12,31 +13,68 @@ export const metadata: Metadata = {
 };
 
 export default async function HalamanKatalogTarget() {
-  await connection();
-  const targets = await ambilDaftarTarget();
+  const { targets, diambilPada } = await daftarTargetPublik();
+  const pukul = new Date(diambilPada).toLocaleTimeString("id-ID", {
+    timeZone: "Asia/Jakarta",
+  });
+  const totalTemuan = targets.reduce((total, target) => total + target.temuan.length, 0);
+  const targetDenganTemuan = targets.filter((target) => target.temuan.length > 0).length;
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="MODUL 6 · PRISMA ORM 7 & POSTGRESQL 18"
-        title="Katalog Target Audit"
-        description="Data persistensi target keamanan dan riwayat temuan kerentanan yang tersimpan di PostgreSQL 18."
+        eyebrow="RUANG KERJA AUDIT · TARGET"
+        title="Target audit"
+        description="Pantau endpoint, cakupan pemeriksaan, dan temuan yang tersimpan di PostgreSQL."
       />
+      <p className="mb-4 -mt-4 text-xs font-mono text-text-3">
+        Data diambil pukul {pukul} WIB
+      </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-slate-800 bg-slate-900/40">
+      <div className="mb-6">
+        <Suspense
+          fallback={
+            <p className="rounded-xl border border-border bg-surface-1 p-3 text-sm text-text-3">
+              Memuat suhu kampus…
+            </p>
+          }
+        >
+          <KartuCuaca />
+        </Suspense>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-8">
+        <div className="rounded-2xl border border-border bg-surface-1 p-5">
+          <p className="text-xs text-text-3">Target terdaftar</p>
+          <p className="mt-2 text-3xl font-semibold font-mono tabular-nums text-text-1">{targets.length}</p>
+          <p className="mt-1 text-xs text-text-3">Endpoint dalam katalog</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface-1 p-5">
+          <p className="text-xs text-text-3">Temuan tercatat</p>
+          <p className="mt-2 text-3xl font-semibold font-mono tabular-nums text-text-1">{totalTemuan}</p>
+          <p className="mt-1 text-xs text-text-3">Bukti yang perlu ditinjau</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface-1 p-5">
+          <p className="text-xs text-text-3">Target perlu tinjauan</p>
+          <p className="mt-2 text-3xl font-semibold font-mono tabular-nums text-text-1">{targetDenganTemuan}</p>
+          <p className="mt-1 text-xs text-text-3">Memiliki setidaknya satu temuan</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-surface-1">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-sm font-medium text-slate-300">
-            Terhubung ke Basis Data: <strong className="text-cyan-400">PostgreSQL 18 (Docker pg-praktikum)</strong>
+          <span className="inline-block h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+          <span className="text-sm text-text-2">
+            Database aktif · <strong className="text-text-1">PostgreSQL</strong>
           </span>
           <Badge variant="cyan" size="sm">
-            {targets.length} Target Terdaftar
+            {targets.length} target
           </Badge>
         </div>
 
         <Link
           href="/scan"
-          className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-cyan-500 transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-text shadow-sm hover:brightness-110 transition-[filter]" 
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -48,7 +86,7 @@ export default async function HalamanKatalogTarget() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-            <span>Daftar Target Audit di Basis Data</span>
+            <span>Daftar target</span>
             <span className="text-xs font-mono text-slate-400">({targets.length} target aktif)</span>
           </h2>
         </div>
