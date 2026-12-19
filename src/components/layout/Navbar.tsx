@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import TautanNav from "@/components/TautanNav";
+import { TombolKeluar } from "@/components/TombolKeluar";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
@@ -67,9 +68,10 @@ export function Navbar() {
             </Suspense>
           </div>
 
-          {/* Desktop Actions: Theme Toggle & Quick CTA */}
+          {/* Desktop Actions: Theme Toggle, Logout & Quick CTA */}
           <div className="hidden md:flex items-center gap-3">
             <ThemeToggle />
+            <TombolKeluar />
 
             <Link
               href="/scan"

@@ -95,6 +95,7 @@ Platform ini memungkinkan auditor keamanan, pengembang web, administrator IT kam
 | **Validasi Skema** | Zod 4.6.5 | Validasi deklaratif terpusat (`lib/skema/`) untuk target audit, temuan, dan autentikasi |
 | **Styling** | Tailwind CSS v4 | Mesin CSS utility-first yang diselaraskan dengan palet 7 warna samudra & efek 3D |
 | **Proteksi Server** | `server-only` | Paket resmi Next.js untuk mengunci modul sesi dan database agar tidak bocor ke peramban |
+| **Autentikasi** | Better Auth `1.7.30` (`better-auth`) | Autentikasi email & kata sandi (`scrypt`) serta sesi database via adaptor Prisma 7 |
 | **Tipografi / Font** | Geist & Geist Mono (Google Fonts) | Tipografi sans-serif dan monospace modern dengan keterbacaan tinggi |
 | **Kriptografi** | `node:crypto` (OpenSSL backend) | AES-256-GCM, SHA-256 digest, HMAC, dan CSPRNG UUID tingkat OS berstandar FIPS 199 |
 | **Ikon** | Accessible Inline SVG | Ikon yang dapat diskalakan penuh dan aksesibel dengan atribut `aria-hidden="true"` |
