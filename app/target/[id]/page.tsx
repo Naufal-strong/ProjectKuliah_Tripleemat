@@ -96,7 +96,8 @@ export default async function DetailTargetPage({ params }: DetailTargetProps) {
 
         {target.notes && (
           <div className="mb-4 rounded-lg bg-slate-950/60 p-3 border border-slate-800/80">
-            <p className="text-xs text-slate-400">
+            {/* AMAN: React meng-escape teks; baris baru diatur oleh CSS */}
+            <p className="text-xs whitespace-pre-line text-slate-400">
               <strong className="text-slate-300">Catatan Auditor:</strong> {target.notes}
             </p>
           </div>

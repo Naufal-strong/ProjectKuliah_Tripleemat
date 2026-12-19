@@ -5,6 +5,7 @@ import { kolomTarget } from "@/lib/data";
 import { ambilSesi } from "@/lib/dal";
 import { cakupanTarget } from "@/lib/otorisasi";
 import { hapusTargetMilik } from "@/lib/layanan/target";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { bacaId, bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import { skemaTargetUbah } from "@/lib/skema";
 
@@ -54,23 +55,24 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (!hasil.success) return galatValidasi(hasil.error);
 
   try {
-    const target = await prisma.$transaction(async (tx) => {
-      const ada = await tx.target.findFirst({
-        where: { id, ...cakupanTarget(p) },
-        select: { id: true },
-      });
-      if (!ada) return null;
-
-      return tx.target.update({
-        where: { id },
-        data: hasil.data,
-        select: kolomTarget,
-      });
+    // ADMIN boleh semua target; peran lain hanya target miliknya
+    const cakupan = p.peran === "ADMIN" ? {} : { pemilikId: p.id };
+    const { count } = await prisma.target.updateMany({
+      where: { id, ...cakupan },
+      data: hasil.data,
     });
 
-    if (!target) return tidakAda();
+    if (count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        targetId: id,
+        rute: "PATCH /api/v1/target/[id]",
+      });
+      return tidakAda();
+    }
+
     revalidateTag("target", "max");
-    return Response.json(target);
+    return Response.json({ id, ...hasil.data });
   } catch (e) {
     if (duplikatUnik(e)) {
       return problem(409, "Conflict", {

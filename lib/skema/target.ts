@@ -105,19 +105,27 @@ export const skemaTargetBaru = skemaTargetDasar.extend({
     .default(false),
 });
 
-// PATCH /api/v1/target/[id]: semua field opsional, minimal 1 field dikirim
-export const skemaTargetUbah = skemaTargetDasar
-  .extend({
-    notifyOnComplete: z.boolean({
-      error: "notifyOnComplete harus berupa boolean",
-    }),
+// PATCH /api/v1/target/[id]: semua field opsional, strict menolak kunci ekstra, minimal 1 field dikirim
+export const skemaTargetUbah = z
+  .strictObject({
+    label: skemaLabel.optional(),
+    targetUrl: skemaTargetUrl.optional(),
+    auditScope: skemaAuditScope.optional(),
+    asvsLevel: skemaAsvsLevel.optional(),
+    intervalJam: skemaIntervalAngka.optional(),
+    auditorEmail: skemaAuditorEmail.optional(),
+    notes: skemaNotes.optional(),
+    notifyOnComplete: z
+      .boolean({
+        error: "notifyOnComplete harus berupa boolean",
+      })
+      .optional(),
   })
-  .partial()
   .refine((o) => Object.values(o).some((v) => v !== undefined), {
     error: "Kirim minimal satu field yang diubah.",
   });
 
-// Query GET /api/v1/target?halaman=1&batas=10&auditScope=...&asvsLevel=...
+// Query GET /api/v1/target?halaman=1&batas=10&auditScope=...&asvsLevel=...&q=...
 export const skemaKueriTarget = z.object({
   halaman: z.coerce.number().int().min(1).default(1),
   batas: z.coerce.number().int().min(1).max(50).default(10),
@@ -127,6 +135,7 @@ export const skemaKueriTarget = z.object({
   asvsLevel: z
     .enum(ASVS_LEVEL, { error: "Level ASVS tidak dikenal" })
     .optional(),
+  q: z.string().trim().max(50, "Kata kunci pencarian maksimal 50 karakter").optional(),
 });
 
 // Parameter path [id] sesuai tipe aktual Target.id (String format scan-YYYY-NNN)

@@ -87,3 +87,24 @@ export async function buatTargetMilik(p: Pengguna, data: MasukanTarget) {
     },
   });
 }
+
+// AMAN: query builder Prisma selalu mengirim nilai sebagai parameter
+export async function cariTarget(q: string) {
+  return prisma.target.findMany({
+    where: {
+      notifyOnComplete: true,
+      label: { contains: q, mode: "insensitive" },
+    },
+    select: { id: true, label: true, auditScope: true },
+    take: 50,
+  });
+}
+
+// AMAN: tagged template $queryRaw mengubah ${pola} menjadi parameter prepared statement
+export async function cariTargetRaw(q: string) {
+  const pola = `%${q}%`;
+  return prisma.$queryRaw<{ id: string; label: string; auditScope: string }[]>`
+    SELECT "id", "label", "auditScope" FROM "Target"
+    WHERE "notifyOnComplete" = true AND "label" ILIKE ${pola}
+    LIMIT 50`;
+}
