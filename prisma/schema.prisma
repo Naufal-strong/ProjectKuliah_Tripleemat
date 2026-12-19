@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -8,6 +9,7 @@ datasource db {
 }
 
 /// Selaras dengan union `Severity` di src/types/index.ts baris 1
+
 enum Severity {
   critical
   high
@@ -17,21 +19,27 @@ enum Severity {
 }
 
 /// Kolom disamakan persis dengan `ScanFormData` di src/types/index.ts baris 65-74
+
 model Target {
-  id               String    @id
+  id               String   @id
   label            String
-  targetUrl        String    @unique
+  targetUrl        String   @unique
   auditScope       String
   asvsLevel        String
   intervalJam      Int?
   auditorEmail     String?
-  notifyOnComplete Boolean   @default(false)
+  notifyOnComplete Boolean  @default(false)
   notes            String?
-  dibuatPada       DateTime  @default(now())
+  dibuatPada       DateTime @default(now())
   temuan           Temuan[]
+  pemilikId        String?
+  pemilik          User?    @relation(fields: [pemilikId], references: [id], onDelete: Cascade)
+
+  @@index([pemilikId])
 }
 
 /// Kolom disamakan persis dengan `ScanFinding` di src/types/index.ts baris 27-36
+
 model Temuan {
   id          Int      @id @default(autoincrement())
   findingId   String
@@ -47,4 +55,70 @@ model Temuan {
   target      Target   @relation(fields: [targetId], references: [id], onDelete: Restrict)
 
   @@unique([targetId, findingId])
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  targets       Target[]
+
+  role String? @default("PENGGUNA")
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }
