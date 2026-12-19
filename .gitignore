@@ -48,3 +48,6 @@ next-env.d.ts
 .windsurf/
 .agents/
 skills-lock.json
+
+# Modul 11: folder cookie sesi uji lokal
+.lab/

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { kolomTarget } from "@/lib/data";
+import { cariTarget } from "@/lib/layanan/target";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import { skemaKueriTarget, skemaTargetBaru } from "@/lib/skema";
 
@@ -34,7 +35,13 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const { halaman, batas, auditScope, asvsLevel } = kueri.data;
+  const { halaman, batas, auditScope, asvsLevel, q } = kueri.data;
+
+  if (q !== undefined && q.length > 0) {
+    const data = await cariTarget(q);
+    return Response.json({ data });
+  }
+
   const where = {
     ...(auditScope ? { auditScope } : {}),
     ...(asvsLevel ? { asvsLevel } : {}),
