@@ -70,10 +70,12 @@ Produk     : Tripleemat Security Assessor (entitas utama `Target` dan `Temuan`)
 ### B. Stored XSS (`app/target/[id]/page.tsx`)
 
 1. **Kondisi Rentan (simulasi):** Merender `target.notes` menggunakan `dangerouslySetInnerHTML` memungkinkan skrip yang tersimpan pada kolom catatan (`notes`) dieksekusi di browser saat halaman detail dibuka.
-   - Tangkapan layar sebelum mitigasi: `[ISI: sisipkan tangkapan layar dialog alert / eksekusi payload XSS di app/target/[id]/page.tsx]`
+   - Tangkapan layar sebelum mitigasi (`http://localhost:3000/target/scan-2026-001`): dialog `alert('XSS ' + document.domain)` dengan teks `XSS localhost` muncul dan elemen `<img>` rusak terender di kartu catatan.
+     ![Bukti Stored XSS Sebelum Mitigasi](../bukti/a05-xss-sebelum.png)
 2. **Mitigasi yang Diterapkan:**
-   - Menghapus `dangerouslySetInnerHTML` dan merender catatan sebagai teks biasa melalui React JSX: `<p className="mt-2 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{target.notes}</p>`.
-   - Tangkapan layar sesudah mitigasi: `[ISI: sisipkan tangkapan layar payload XSS tampil sebagai teks biasa di halaman detail Target]`
+   - Menghapus `dangerouslySetInnerHTML` dan merender catatan sebagai teks biasa melalui React JSX: `<p className="text-xs whitespace-pre-line text-slate-400"><strong className="text-slate-300">Catatan Auditor:</strong> {target.notes}</p>`.
+   - Tangkapan layar sesudah mitigasi: tidak ada dialog `alert` yang muncul; payload `<img src=x onerror="alert('XSS ' + document.domain)">` tampil sebagai teks biasa yang ter-escape.
+     ![Bukti Stored XSS Sesudah Mitigasi](../bukti/a05-xss-sesudah.png)
 3. **Verifikasi Kebersihan Kode (`git grep -n "dangerouslySetInnerHTML\|queryRawUnsafe"`):**
    - Hasil pemeriksaan menunjukkan `queryRawUnsafe` bernilai nihil di seluruh repositori, dan `dangerouslySetInnerHTML` hanya tersisa pada `app/layout.tsx:53` untuk skrip statis pencegah FOUC (*theme initialization*) yang tidak menerima input pengguna.
 
@@ -113,7 +115,7 @@ Rujukan daftar kontrol dan matriks akses proyek: [docs/keamanan.md](../keamanan.
 | **A01 — Broken Access Control** | Selesai (Kode & Unit Test) | Filter kepemilikan `pemilikId` / `ADMIN` via `updateMany` + respons `404` + log `akses_ditolak` (`tests/api/target-idor.test.ts`: 3/3 lulus). Tinggal bukti `curl` live. |
 | **A02 — Security Misconfiguration** | Belum / Sebagian | Penambahan header keamanan & CSP pada `next.config.ts` serta verifikasi `scripts/cek-header.mjs` belum dikerjakan (Bagian 3). |
 | **A03 — Software Supply Chain Failures** | Belum / Sebagian | Audit dependensi (`npm audit`) belum dijalankan dan dicatat (Bagian 3). |
-| **A05 — Injection** | Selesai (Kode & `git grep`) | Validasi Zod `q.max(50)`, query builder berparameter `prisma.target.findMany`, dan penghapusan `dangerouslySetInnerHTML` untuk data pengguna. Tinggal bukti `curl` & tangkapan layar live. |
+| **A05 — Injection** | Selesai (Kode, `git grep`, & Screenshot XSS) | Validasi Zod `q.max(50)`, query builder berparameter `prisma.target.findMany`, penghapusan `dangerouslySetInnerHTML` untuk data pengguna, dan bukti screenshot XSS sebelum & sesudah (`docs/bukti/a05-xss-*.png`). Tinggal bukti `curl` SQL Injection live. |
 | **A07 — Authentication Failures** | Belum / Sebagian | Konfigurasi `rateLimit` Better Auth dan uji brute-force `429` belum dikerjakan (Bagian 4). |
 | **A09 — Security Logging & Alerting Failures** | Sebagian | `lib/log-keamanan.ts` (`catatKejadian` + `samarkanEmail`) sudah aktif pada `akses_ditolak`; hook `login_gagal`/`login_berhasil` di `lib/auth.ts` belum dikerjakan (Bagian 4). |
 

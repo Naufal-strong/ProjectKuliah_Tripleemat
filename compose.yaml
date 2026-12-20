@@ -5,11 +5,27 @@
 # -----------------------------------------------------------------------------
 
 services:
+  proxy:
+    image: caddy:2-alpine
+    container_name: tripleemat-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    networks:
+      - frontend
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: tripleemat-app:sec-0.2
+    image: tripleemat-app:sec-0.3
     container_name: tripleemat-app
     restart: unless-stopped
     # 1. Least Privilege: Jalankan sebagai user non-root (UID:GID 1001:1001)
@@ -32,16 +48,14 @@ services:
     env_file:
       - .env
     
-    # Port aplikasi web dipublikasikan hanya ke localhost/reverse proxy
-    ports:
-      - "127.0.0.1:3000:3000"
-    
+    # Tanpa "ports": hanya dapat dijangkau melalui reverse proxy di jaringan frontend
     depends_on:
       db:
         condition: service_healthy
     
     networks:
-      - internal_net
+      - frontend
+      - backend
 
   db:
     image: postgres:17-alpine
@@ -74,14 +88,22 @@ services:
       retries: 5
     
     networks:
-      - internal_net
+      - backend
 
 volumes:
   pgdata:
     name: tripleemat_pgdata
+  caddy_data:
+    name: tripleemat_caddy_data
+  caddy_config:
+    name: tripleemat_caddy_config
 
 networks:
-  internal_net:
-    name: tripleemat_internal_net
+  frontend:
+    name: tripleemat_frontend
     driver: bridge
+  backend:
+    name: tripleemat_backend
+    driver: bridge
+    internal: true
 

@@ -1,0 +1,42 @@
+# Aturan Deteksi Keamanan (Grafana Alerting / LogQL) — Tripleemat Security Assessor
+# Versi: sec-0.3 | Tanggal: 2026-12-20
+
+groups:
+  - name: tripleemat-security-rules
+    interval: 1m
+    rules:
+      - alert: DET-01_BruteForceLoginGagal
+        expr: |
+          sum(count_over_time({container="tripleemat-app"} | json | jenis="login_gagal" [5m])) >= 5
+        for: 0m
+        labels:
+          severity: high
+          risk_id: RR-05
+          mitre: T1110.001
+        annotations:
+          summary: "Terdeteksi >= 5 percobaan login gagal dalam 5 menit"
+          description: "Kemungkinan brute force atau credential stuffing pada /api/auth/sign-in/email."
+
+      - alert: DET-02_ProbingIDORAksesDitolak
+        expr: |
+          sum(count_over_time({container="tripleemat-app"} | json | jenis="akses_ditolak" [5m])) >= 3
+        for: 0m
+        labels:
+          severity: high
+          risk_id: RR-03
+          mitre: T1078
+        annotations:
+          summary: "Terdeteksi >= 3 akses ditolak (IDOR) dalam 5 menit"
+          description: "Pengguna mencoba mengakses atau memodifikasi Target di luar kepemilikannya."
+
+      - alert: DET-03_PortProbingAtauSSHGagal
+        expr: |
+          sum(count_over_time({job="syslog"} |~ "(Failed password|Invalid user|\\[UFW BLOCK\\])" [5m])) >= 5
+        for: 0m
+        labels:
+          severity: medium
+          risk_id: RR-02
+          mitre: T1046
+        annotations:
+          summary: "Terdeteksi >= 5 event blokir UFW atau gagal autentikasi SSH dalam 5 menit"
+          description: "Kemungkinan port scanning ke VM atau percobaan akses SSH tidak sah."
