@@ -1,0 +1,5 @@
+tripleemat.test {
+    tls internal
+    header Strict-Transport-Security "max-age=63072000"
+    reverse_proxy app:3000
+}
