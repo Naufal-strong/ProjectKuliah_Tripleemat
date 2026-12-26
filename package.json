@@ -46,7 +46,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "dotenv-cli": "^11.1.0",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
