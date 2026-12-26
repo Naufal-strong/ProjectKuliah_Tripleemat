@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Skema validasi Zod 4 untuk formulir Tambah Temuan Audit (Entitas Anak)
  */
-export const skemaTemuan = z.object({
+export const skemaTemuan = z.strictObject({
   findingId: z
     .string()
     .trim()

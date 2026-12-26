@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { kolomTarget } from "@/lib/data";
+import { ambilSesi } from "@/lib/dal";
 import { cariTarget } from "@/lib/layanan/target";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import { skemaKueriTarget, skemaTargetBaru } from "@/lib/skema";
@@ -63,6 +64,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/v1/target
 export async function POST(request: Request) {
+  const p = await ambilSesi();
+  if (!p) return problem(401, "Unauthorized", { detail: "Silakan masuk terlebih dahulu." });
+
   const body = await bacaJson(request);
   if (!body.ok) return body.res;
 
@@ -82,6 +86,7 @@ export async function POST(request: Request) {
         auditorEmail: hasil.data.auditorEmail,
         notifyOnComplete: hasil.data.notifyOnComplete,
         notes: hasil.data.notes,
+        pemilikId: p.id,
       },
       select: kolomTarget,
     });
