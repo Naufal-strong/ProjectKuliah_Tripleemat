@@ -174,3 +174,51 @@ Demonstrasi individual sesi Minggu 06 (durasi $\pm 3$ menit) dapat dilakukan den
      - Uji Fail-Closed terhadap segel rusak (*malformed tag* tidak mengakibatkan crash).
      - Uji Serangan Relokasi Konteks AAD (mismatch target ID ditolak OpenSSL).
 
+---
+
+# Keputusan Desain Tugas 3 (`v0.3` — Bagian A + Bagian B)
+
+**Modul:** Kriptografi & Keamanan Data (Minggu 09–13 — Sub-CPMK 4 & 5 / Rubrik R3)  
+**Tanggal:** 26 Desember 2026  
+
+## 1. Pertanyaan Desain
+Bagaimana agar laporan audit yang dikirim auditor ke server **Tripleemat Security Assessor** tetap terjamin kerahasiaan, keaslian pengirim (*nirsangkal*), dan keutuhan audit arsip lamanya meskipun kunci Ed25519 auditor dirotasi secara berkala atau dicabut karena bocor?
+
+## 2. Konteks & Kebutuhan Pengguna
+- **Pengguna yang diuntungkan:** Auditor keamanan dan Verifikator/Admin kampus yang memeriksa arsip laporan audit lintas waktu.
+- **Ancaman utama:**
+  1. Penyerang menyadap laporan di saluran kirim atau memalsukan isi temuan.
+  2. Kunci privat auditor bocor atau diganti rutin (rotasi), sehingga laporan baru dengan kunci lama harus ditolak, sementara laporan lama yang sah sebelum rotasi tidak boleh ikut rusak saat diaudit.
+- **Batasan saat ini:** Skala masih satu server verifikator dengan beberapa auditor; belum memerlukan infrastruktur OCSP/CRL penuh.
+
+## 3. Kriteria Evaluasi (Urut Prioritas)
+1. **Integritas audit arsip (`bobot ×3`):** Laporan lama yang sah tetap dapat diverifikasi (`SAH`) setelah rotasi terjadwal.
+2. **Respons kebocoran kunci (`bobot ×2`):** Kunci bocor dapat dicabut dengan waktu dugaan kompromi (`sejak`), menolak kiriman baru, dan menandai arsip terdampak (`MENCURIGAKAN`).
+3. **Kesederhanaan implementasi (`bobot ×2`):** Mudah diaudit dan diuji tanpa infrastruktur CA eksternal yang kompleks.
+4. **Jalur skala (`bobot ×1`):** Dapat ditingkatkan ke sertifikat X.509 jika jumlah auditor dan server bertambah.
+
+## 4. Alternatif yang Dibandingkan
+
+| Kriteria (Bobot) | Alternatif A: Timpa Kunci Publik Lama | Alternatif B: Registri Kunci Berversi (`kid` + Status) | Alternatif C: Sertifikat X.509 + CA Mini + CRL |
+| --- | :---: | :---: | :---: |
+| **Integritas audit arsip (`×3`)** | 1 (arsip lama gagal verifikasi) | 3 (kunci lama berstatus `nonaktif` tetap memverifikasi arsip lama) | 3 |
+| **Respons kunci bocor (`×2`)** | 1 (tidak membedakan rotasi vs bocor) | 3 (status `dicabut` + timestamp `sejak` jam server) | 3 |
+| **Kesederhanaan (`×2`)** | 3 | 2 (cukup JSON registri + `kid`) | 1 (butuh CA, CRL, perpanjangan berkala) |
+| **Jalur skala (`×1`)** | 1 | 2 | 3 |
+| **Total Berbobot** | **12** | **21** | **20** |
+
+## 5. Keputusan
+Dipilih **Alternatif B (Registri Kunci Berversi `kid` dengan status `aktif`, `nonaktif`, `dicabut`)** pada `src/lib/crypto/registri.ts` yang terintegrasi langsung ke `terimaLaporanAudit()` dan `auditArsip()` di `src/lib/crypto/alur.ts`, dipadukan dengan enkripsi hibrida **X25519 + HKDF-SHA256 + AES-256-GCM** dan tanda tangan **Ed25519**.
+- **Pemicu tinjau ulang:** Apabila jumlah auditor atau server verifikator berkembang lintas organisasi (> 10 node), migrasi ke **Alternatif C (X.509 / mTLS)** pada fase berikutnya.
+
+## 6. Konsekuensi & Keterbatasan Jujur
+1. **Konsekuensi positif:** Rotasi kunci tidak merusak verifikasi arsip lama (`E3`), dan pencabutan kunci mendeteksi laporan mencurigakan sejak waktu kompromi memakai jam penerimaan server (`diterimaPada`), bukan jam pengirim.
+2. **Keterbatasan jujur yang tersisa:**
+   - **Replay paket:** Paket sah yang dikirim ulang masih dapat diterima dua kali karena belum ada penyimpanan nomor urut/nonce kiriman di server.
+   - **Kunci server X25519 statis:** Kebocoran kunci privat X25519 server di masa depan dapat membuka paket lama yang ditujukan ke server tersebut (*tanpa server-side forward secrecy*).
+   - **Proteksi registri:** Siapa pun yang memiliki akses tulis ke berkas registri JSON dapat mendaftarkan kunci baru (belum ada tanda tangan CA pada registri).
+
+## 7. Bukti Uji (Final v0.3)
+- Seluruh suite uji (`test/crypto.test.ts`, `test/tanda.test.ts`, `test/alur.test.ts`, `test/registri.test.ts`) dijalankan via `npx tsx --test` dan diverifikasi **40/40 lulus (0 gagal)**.
+- **Uji Mutasi Nyata (telaah `alur.ts`):** Menonaktifkan pemeriksaan `entri.status !== 'aktif'` pada `terimaLaporanAudit()` di `src/lib/crypto/alur.ts` lalu menjalankan `npx tsx --test test/registri.test.ts` menghasilkan **2 kegagalan tepat sasaran (`4 pass, 2 fail`)** pada **E2** (paket memakai kunci `nonaktif` tidak ditolak) dan **E4** (paket memakai kunci `dicabut` tidak ditolak) dengan galat `AssertionError [ERR_ASSERTION]: Missing expected exception (KirimanDitolak)`. Setelah pemeriksaan dikembalikan, seluruh **40/40 uji** kembali lulus.
+
