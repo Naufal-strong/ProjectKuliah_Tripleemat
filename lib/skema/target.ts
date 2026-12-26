@@ -59,7 +59,7 @@ const skemaNotes = z
  * Skema formulir Tambah Target Audit (FormData / Server Actions Modul 5-6).
  * Dipertahankan agar formulir dan Server Actions tetap berjalan tanpa perubahan.
  */
-export const skemaTarget = z.object({
+export const skemaTarget = z.strictObject({
   label: skemaLabel,
   targetUrl: skemaTargetUrl,
   auditScope: skemaAuditScope,

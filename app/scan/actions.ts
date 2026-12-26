@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { skemaTarget } from "@/lib/skema";
-import { bacaSesi } from "@/lib/sesi";
+import { ambilSesi } from "@/lib/dal";
 import type { StatusForm } from "@/lib/status-form";
 
 /**
@@ -24,7 +24,7 @@ export async function simpanTargetAudit(
   formData: FormData
 ): Promise<StatusForm> {
   // 1. Pemeriksaan Sesi (Wajib di Server Action)
-  const sesi = await bacaSesi();
+  const sesi = await ambilSesi();
   if (!sesi) {
     return {
       pesan: "Silakan masuk terlebih dahulu untuk memulai sesi audit.",
@@ -73,6 +73,7 @@ export async function simpanTargetAudit(
         auditorEmail: hasil.data.auditorEmail,
         notifyOnComplete: hasil.data.notifyOnComplete,
         notes: hasil.data.notes,
+        pemilikId: sesi.id,
       },
     });
   } catch (err) {
@@ -113,6 +114,9 @@ export async function simpanHasilScan(data: {
   notifyOnComplete?: boolean;
   notes?: string | null;
 }) {
+  const sesi = await ambilSesi();
+  if (!sesi) return { sukses: false, pesan: "Silakan masuk terlebih dahulu." };
+
   const parsed = skemaTarget.safeParse({
     ...data,
     notifyOnComplete: data.notifyOnComplete ? "on" : "false",
@@ -154,6 +158,7 @@ export async function simpanHasilScan(data: {
         auditorEmail: parsed.data.auditorEmail,
         notifyOnComplete: parsed.data.notifyOnComplete,
         notes: parsed.data.notes,
+        pemilikId: sesi.id,
       },
     });
 

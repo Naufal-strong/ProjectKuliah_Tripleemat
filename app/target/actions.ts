@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { hapusTargetMilik } from "@/lib/layanan/target";
 import { skemaTarget } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
@@ -28,6 +30,9 @@ export async function tambahTarget(
   _prev: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const sesi = await ambilSesi();
+  if (!sesi) return { pesan: "Silakan masuk terlebih dahulu." };
+
   const hasil = bacaFormTarget(formData);
 
   if (!hasil.success) {
@@ -42,6 +47,7 @@ export async function tambahTarget(
     await prisma.target.create({
       data: {
         id: idBaru,
+        pemilikId: sesi.id,
         label: hasil.data.label,
         targetUrl: hasil.data.targetUrl,
         auditScope: hasil.data.auditScope,
@@ -125,10 +131,10 @@ export async function ubahTarget(
  * (sesuai aturan onDelete: Restrict di Modul 6 Bagian 5)
  */
 export async function hapusTarget(id: string) {
-  await prisma.$transaction([
-    prisma.temuan.deleteMany({ where: { targetId: id } }),
-    prisma.target.delete({ where: { id } }),
-  ]);
+  const sesi = await ambilSesi();
+  if (!sesi || !(await hapusTargetMilik(sesi, id))) {
+    return redirect("/target");
+  }
 
   revalidatePath("/target");
   revalidatePath("/report");
