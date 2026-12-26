@@ -66,7 +66,12 @@ Platform ini memungkinkan auditor keamanan, pengembang web, administrator IT kam
   - **Pekan 6 (PostgreSQL 18 & Prisma ORM 7):** Perancangan 2 entitas relasional (`Target` dan `Temuan`), constraint unik dan `onDelete: Restrict`, driver adapter `@prisma/adapter-pg`, seed idempoten `.upsert()`, operasi CRUD lengkap kedua entitas, transaksi atomik rollback terbukti, dan 10 skenario pengujian CRUD (100% lulus).
   - **Pekan 6 Kriptografi (Milestone v0.2):** Sambungan T1 -> T2, Kanonisasi JSON leksikografis & Unicode NFC, Segel HMAC-SHA256, derivasi kunci HKDF-SHA256 (NIST SP 800-57), Vault AEAD AES-256-GCM terikat AAD targetId, master key CSPRNG di luar repositori (audit.key), dan 22 unit test (100% lulus).
   - **Pekan 6 Keamanan Siber (Milestone sec-0.2):** Matriks kontrol akses RBAC dengan 12 uji akses seimbang (6 positif & 6 negatif), hashing kata sandi lambat Argon2id, pengerasan SSH key-only, audit OS Lynis mencapai skor 76 / 100, kontainer multi-stage non-root UID 1001, compose.yaml hardened (read_only, cap_drop ALL, DB tanpa ports), pemindaian Trivy (0 Critical CVEs), dan SBOM CycloneDX 1.5 JSON.
-* **Milestone Selanjutnya (v0.3+):** REST API Route Handlers (Modul 8), Autentikasi Pengguna & Kepemilikan Data (Modul 10–12), asynchronous worker jobs untuk audit jaringan real-time, dan ekspor laporan ke format PDF bersertifikat digital.
+* **Milestone 3 (v0.3 — Pekan 7–13 / Tugas 3 PAW):** RESTful API, Layanan Eksternal, Autentikasi, & Keamanan:
+  - **RESTful API (`/api/v1/*`) & OpenAPI 3.1:** 5 endpoint (`/api/v1/target`, `/api/v1/target/[id]`, `/api/v1/target/[id]/temuan`, `/api/v1/cuaca`, `/api/v1/pengguna`) dengan penanganan galat **RFC 9457 Problem Details** (`lib/api/problem.ts`) dan kontrak [docs/api/openapi.yaml](docs/api/openapi.yaml).
+  - **Integrasi Layanan Eksternal:** Mengonsumsi API **Open-Meteo** (`lib/eksternal/cuaca.ts`, `components/KartuCuaca.tsx`) dengan `AbortSignal.timeout(3000)`, validasi Zod, `loading.tsx`, `error.tsx`, dan `<Suspense>`.
+  - **Autentikasi & Otorisasi:** **Better Auth** (2 peran: `PENGGUNA` dan `ADMIN`), proteksi `input: false` pada kolom `role`, matriks izin `lib/otorisasi.ts`, `lib/dal.ts`, dan kontrol kepemilikan `pemilikId` di sisi server.
+  - **Dokumentasi & Pengujian Keamanan:** Pemetaan 6 kategori OWASP Top 10:2025, hasil uji akses tidak sah, dan risiko residual di [docs/keamanan.md](docs/keamanan.md), serta suite uji **Vitest** (`npx vitest run` — 7 file, 31 test lulus) dan **Playwright** (`e2e/`).
+* **Milestone Selanjutnya (v1.0 Final Project):** Asynchronous worker jobs untuk audit jaringan real-time, pemusatan rate limiter, HSTS produksi penuh, dan ekspor laporan ke format PDF bersertifikat digital.
 
 ### 🚀 Perkembangan Fitur dari v0.1 ke v0.2 (Tugas 2)
 
@@ -490,6 +495,15 @@ npx tsx --test test/registri.test.ts
 
 # 1e. Jalankan seluruh suite kriptografi v0.1 - v0.3 sekaligus (40 pengujian lulus 100%)
 npx tsx --test test/crypto.test.ts test/tanda.test.ts test/alur.test.ts test/registri.test.ts
+
+# 1f. Jalankan pengujian otomatis PAW v0.3 (Vitest: unit & integrasi, 7 file / 31 test)
+npx vitest run
+
+# 1g. Validasi spesifikasi OpenAPI 3.1 (docs/api/openapi.yaml)
+npx @redocly/cli lint docs/api/openapi.yaml
+
+# 1h. Jalankan pengujian E2E Playwright (pastikan dev server & DB uji berjalan)
+npx playwright test
 
 # 2. Bangkitkan master key CSPRNG 256-bit di luar repositori (~/.tripleemat/audit.key)
 npm run crypto:cli keygen
