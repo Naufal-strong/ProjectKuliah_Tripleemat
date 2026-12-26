@@ -479,8 +479,32 @@ Buka peramban Anda dan akses: **[http://localhost:3000](http://localhost:3000)**
 # 1. Jalankan pengujian kriptografi terintegrasi T1 -> T2 & AEAD (22 pengujian lulus 100%)
 npm run test:crypto
 
+# 1b. Jalankan pengujian tanda tangan digital Ed25519 (Checkpoint 1 Minggu 9)
+npx tsx --test test/tanda.test.ts
+
+# 1c. Jalankan pengujian alur utama hibrida & terintegrasi (Checkpoint 2 Minggu 10 - 7 skenario)
+npx tsx --test test/alur.test.ts
+
+# 1d. Jalankan pengujian siklus hidup kunci, rotasi, pencabutan, & audit arsip (Checkpoint 3 Minggu 11 - 6 skenario)
+npx tsx --test test/registri.test.ts
+
+# 1e. Jalankan seluruh suite kriptografi v0.1 - v0.3 sekaligus (40 pengujian lulus 100%)
+npx tsx --test test/crypto.test.ts test/tanda.test.ts test/alur.test.ts test/registri.test.ts
+
 # 2. Bangkitkan master key CSPRNG 256-bit di luar repositori (~/.tripleemat/audit.key)
 npm run crypto:cli keygen
+
+# 2b. Alur tanda tangan digital Ed25519 (Checkpoint 1 Minggu 9)
+npx tsx src/lib/crypto/cli.ts sign-keygen
+npx tsx src/lib/crypto/cli.ts sign <file-laporan.json>
+npx tsx src/lib/crypto/cli.ts verify-sig <file-laporan.json> <tanda-tangan-hex> <publik-hex>
+
+# 2c. Alur utama hibrida terintegrasi & manajemen kunci (v0.3)
+npx tsx src/lib/crypto/cli.ts server-keygen
+npx tsx src/lib/crypto/cli.ts rotasi data/registri.json auditor-01 <publik-auditor-hex>
+npx tsx src/lib/crypto/cli.ts kirim <file-laporan.json> <target-id> <auditor-id> <publik-server-hex> > paket.b64
+npx tsx src/lib/crypto/cli.ts terima paket.b64 <target-id> <auditor-id> <publik-auditor-hex>
+npx tsx src/lib/crypto/cli.ts cabut data/registri.json auditor-01 1 2026-12-03T00:00:00Z
 
 # 3. Jalankan pengujian 10 Skenario CRUD & Relasi Modul 6 (Tugas 2)
 npm run test:modul6
@@ -500,6 +524,38 @@ npm run lint
 # 6. Kompilasi build produksi Next.js
 npm run build
 ```
+
+---
+
+## 🔐 Kriptografi Kunci Publik, Hibrida, & Manajemen Kunci — Tugas 3 (`v0.3`)
+
+Tripleemat mengintegrasikan tanda tangan digital **Ed25519**, enkripsi hibrida **X25519 + HKDF-SHA256 + AES-256-GCM**, dan **registri kunci berversi (`kid`)** ke dalam satu alur utama ([alur.ts](src/lib/crypto/alur.ts), [registri.ts](src/lib/crypto/registri.ts)). Rancangan lengkap dan perbandingan alternatif terdokumentasi di [KEPUTUSAN.md](KEPUTUSAN.md).
+
+`validasi + kanonisasi (T1) → tanda tangan Ed25519 (auditor) → bungkus hibrida X25519+AES-GCM (server) → buka amplop → validasi isi → cek status kunci di registri → verifikasi tanda tangan (server)`
+
+### Tabel Peran Kunci (6 Kunci dalam Alur Utama)
+
+| Kunci | Jenis | Dipegang | Dipakai Untuk | Disimpan |
+| --- | --- | --- | --- | --- |
+| **Ed25519 privat auditor** | Privat | Auditor | Menandatangani laporan kanonis (T1) | `~/.tripleemat/auditor-ed25519.key` (`0o600`, luar repo) |
+| **Ed25519 publik auditor** | Publik | Server | Memverifikasi asal & nirsangkal laporan | Registri berversi `kid` ([registri.ts](src/lib/crypto/registri.ts)) |
+| **X25519 privat server** | Privat | Server | Membuka amplop paket hibrida | `~/.tripleemat/server-x25519.key` (`0o600`, luar repo) |
+| **X25519 publik server** | Publik | Auditor | Membungkus paket hanya untuk server | Konfigurasi auditor |
+| **X25519 sementara (`epk`)** | Privat, sekali pakai | Auditor | Kesepakatan kunci per paket (32 B) | Tidak disimpan (dibuang setelah kirim) |
+| **AES-256-GCM (per paket)** | Simetris | Auditor + Server (per paket) | Kerahasiaan + integritas isi + AAD `targetId` | Tidak disimpan (diturunkan HKDF) |
+
+### Manfaat Fitur Bagian B (Sebelum vs Sesudah `v0.3`)
+
+| Kejadian | Sebelum (`v0.2` / manual) | Sesudah (`v0.3` Registri Berversi) |
+| --- | --- | --- |
+| Kunci auditor dirotasi (`kid=1 → 2`) | Arsip lama gagal diverifikasi jika kunci ditimpa | Arsip lama `kid=1` tetap **`SAH`**; paket baru pakai `kid=1` **ditolak** |
+| Kunci auditor bocor & dicabut (`sejak`) | Tidak bisa menandai kiriman sejak waktu bocor | Paket baru **ditolak**; kiriman di arsip sejak `sejak` ditandai **`MENCURIGAKAN`** |
+| Isi arsip diubah orang dalam | Terdeteksi per segel tanpa status terpusat | `auditArsip()` melaporkan **`RUSAK`** secara deterministik |
+
+### Keterbatasan Jujur (`v0.3`)
+1. **Replay paket:** Paket sah yang dikirim ulang masih dapat diterima dua kali karena belum ada penyimpanan nomor urut/nonce kiriman di server.
+2. **Kunci server statis:** Jika kunci privat X25519 server bocor di masa depan, paket lama ke server tersebut dapat dibuka (*tanpa server-side forward secrecy*).
+3. **Integritas registri:** Siapa pun yang memiliki akses tulis ke berkas registri JSON dapat mendaftarkan kunci baru (belum ada tanda tangan CA/X.509 pada registri — rencana lanjutan `v1.0`).
 
 ---
 
